@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import db from '../db.js';
 import { auth, asyncHandler } from '../middleware.js';
+import { CONFIG } from '../config.js';
 
 const router = Router();
 router.use(auth);
@@ -20,11 +21,11 @@ router.post('/chat', asyncHandler(async (req, res) => {
   const systemPrompt = `You are Lockin AI, a helpful study assistant for ${user?.username || 'a student'}, a secondary school student in New Zealand.\nToday's date is ${new Date().toLocaleDateString('en-NZ', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}.\n\nAssignments:\n${aCtx}\n\nTimetable:\n${tCtx}\n\nGive practical, concise, helpful responses in a friendly but not over-the-top tone. Use New Zealand English spelling (e.g. "colour" not "color"). When referring to deadlines or the timetable, use the actual data provided.`;
 
   try {
-    const response = await fetch('http://localhost:11434/api/chat', {
+    const response = await fetch(`${CONFIG.OLLAMA_URL}/api/chat`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        model: 'llama3',
+        model: CONFIG.OLLAMA_MODEL,
         messages: [
           { role: 'system', content: systemPrompt },
           ...messages.map(m => ({ role: m.role === 'assistant' ? 'assistant' : 'user', content: m.content }))
@@ -43,7 +44,7 @@ router.post('/chat', asyncHandler(async (req, res) => {
     res.json({ content });
   } catch (error) {
     console.error('[AI Error]', error);
-    res.status(500).json({ error: 'Could not connect to Ollama. Make sure Ollama is running!' });
+    res.status(500).json({ error: `Could not connect to Ollama at ${CONFIG.OLLAMA_URL}. Make sure Ollama is running!` });
   }
 }));
 
